@@ -1,0 +1,73 @@
+# =============================================================================
+# Deploy to Production — manual trigger with required reviewer approval
+# =============================================================================
+name: 🚀 Deploy — Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'deploy' to confirm"
+        required: true
+        default: ""
+      reason:
+        description: "Reason for this deployment (shown in audit log)"
+        required: true
+        default: ""
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    environment: production   # add required reviewers in GitHub → Environments → production
+
+    if: ${{ github.event.inputs.confirm == 'deploy' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log deployment intent
+        run: |
+          echo "## 🚀 Production Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Triggered by | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit | ${{ github.sha }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Reason | ${{ github.event.inputs.reason }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Deploy to ECS (Production)
+        env:
+          AWS_ACCESS_KEY_ID:     ${{ secrets.PROD_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_AWS_SECRET_ACCESS_KEY }}
+          AWS_ACCOUNT_ID:        ${{ secrets.PROD_AWS_ACCOUNT_ID }}
+          AWS_REGION:            ${{ vars.PROD_AWS_REGION }}
+          ECR_REPO_NAME:         ${{ vars.PROD_ECR_REPO_NAME }}
+          CLUSTER_NAME:          ${{ vars.PROD_CLUSTER_NAME }}
+          SERVICE_NAME:          ${{ vars.PROD_SERVICE_NAME }}
+          TASK_FAMILY:           ${{ vars.PROD_TASK_FAMILY }}
+          CONTAINER_NAME:        ${{ vars.PROD_CONTAINER_NAME }}
+          SECRET_MANAGER_NAME:   ${{ vars.PROD_SECRET_MANAGER_NAME }}
+        run: bash scripts/deploy.sh
+
+      - name: Summary
+        if: success()
+        run: |
+          echo "## ✅ Production Deployment Successful" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | production |" >> $GITHUB_STEP_SUMMARY
+          echo "| Cluster | ${{ vars.PROD_CLUSTER_NAME }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | ${{ vars.PROD_SERVICE_NAME }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Triggered by | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit | ${{ github.sha }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Reason | ${{ github.event.inputs.reason }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Failure summary
+        if: failure()
+        run: |
+          echo "## ❌ Production Deployment Failed — Rollback triggered" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs above for details." >> $GITHUB_STEP_SUMMARY

@@ -1,0 +1,6 @@
+.env
+*.zip
+aws/
+awscliv2.zip
+temp_secret.json
+*.log

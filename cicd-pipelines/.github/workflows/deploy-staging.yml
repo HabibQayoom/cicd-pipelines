@@ -1,0 +1,53 @@
+# =============================================================================
+# Deploy to Staging — manual trigger only
+# =============================================================================
+name: 🚀 Deploy — Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'deploy' to confirm"
+        required: true
+        default: ""
+
+jobs:
+  deploy:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    environment: staging      # maps to GitHub Environment "staging"
+
+    if: ${{ github.event.inputs.confirm == 'deploy' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Deploy to ECS (Staging)
+        env:
+          AWS_ACCESS_KEY_ID:     ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
+          AWS_ACCOUNT_ID:        ${{ secrets.STAGING_AWS_ACCOUNT_ID }}
+          AWS_REGION:            ${{ vars.STAGING_AWS_REGION }}
+          ECR_REPO_NAME:         ${{ vars.STAGING_ECR_REPO_NAME }}
+          CLUSTER_NAME:          ${{ vars.STAGING_CLUSTER_NAME }}
+          SERVICE_NAME:          ${{ vars.STAGING_SERVICE_NAME }}
+          TASK_FAMILY:           ${{ vars.STAGING_TASK_FAMILY }}
+          CONTAINER_NAME:        ${{ vars.STAGING_CONTAINER_NAME }}
+          SECRET_MANAGER_NAME:   ${{ vars.STAGING_SECRET_MANAGER_NAME }}
+        run: bash scripts/deploy.sh
+
+      - name: Summary
+        if: success()
+        run: |
+          echo "## ✅ Staging Deployment Successful" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | staging |" >> $GITHUB_STEP_SUMMARY
+          echo "| Cluster | ${{ vars.STAGING_CLUSTER_NAME }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | ${{ vars.STAGING_SERVICE_NAME }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Triggered by | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit | ${{ github.sha }} |" >> $GITHUB_STEP_SUMMARY
