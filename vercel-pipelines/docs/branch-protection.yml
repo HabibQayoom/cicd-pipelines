@@ -1,0 +1,43 @@
+# Branch Protection Rules for main and aios-staging
+# This file documents the branch protection settings that should be configured in GitHub
+
+branches:
+  main:
+    required_status_checks:
+      strict: true
+      contexts:
+        - checks
+        - deploy
+    enforce_admins: true
+    required_pull_request_reviews:
+      required_approving_review_count: 1
+      dismiss_stale_reviews: true
+      require_code_owner_reviews: true
+      required_reviewers:
+        - YOUR_GITHUB_USERNAME
+    restrictions:
+      users:
+        - YOUR_GITHUB_USERNAME
+      teams: []
+    allow_force_pushes: false
+    allow_deletions: false
+
+  aios-staging:
+    required_status_checks:
+      strict: true
+      contexts:
+        - checks
+        - deploy
+    enforce_admins: true
+    required_pull_request_reviews:
+      required_approving_review_count: 1
+      dismiss_stale_reviews: true
+      require_code_owner_reviews: true
+      required_reviewers:
+        - YOUR_GITHUB_USERNAME
+    restrictions:
+      users:
+        - YOUR_GITHUB_USERNAME
+      teams: []
+    allow_force_pushes: false
+    allow_deletions: false
